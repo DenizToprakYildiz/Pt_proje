@@ -11,7 +11,11 @@ public class HomeController(StoreService store) : Controller
     {
         ViewBag.Kategori = kategori;
         ViewBag.Ara = ara;
-        return View(store.GetProducts(kategori, ara));
+        var products = store.GetProducts(kategori, ara)
+            .OrderBy(product => product.Category, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(product => product.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+        return View(products);
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
