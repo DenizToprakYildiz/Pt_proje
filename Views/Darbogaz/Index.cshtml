@@ -1,0 +1,29 @@
+﻿@{
+    ViewData["Title"] = "Sistem uyumu tahmin aracı";
+    var cpus = ViewBag.Cpus as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var gpus = ViewBag.Gpus as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var cpu = ViewBag.Cpu as MvcProjem.Models.Product;
+    var gpu = ViewBag.Gpu as MvcProjem.Models.Product;
+    var memories = ViewBag.Memories as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var storages = ViewBag.Storages as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var motherboards = ViewBag.Motherboards as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var powerSupplies = ViewBag.PowerSupplies as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var coolers = ViewBag.Coolers as IReadOnlyList<MvcProjem.Models.Product> ?? [];
+    var memory = ViewBag.Memory as MvcProjem.Models.Product;
+    var storage = ViewBag.Storage as MvcProjem.Models.Product;
+    var motherboard = ViewBag.Motherboard as MvcProjem.Models.Product;
+    var powerSupply = ViewBag.PowerSupply as MvcProjem.Models.Product;
+    var cooler = ViewBag.Cooler as MvcProjem.Models.Product;
+}
+<section class="section-shell page-section"><div class="eyebrow">SİSTEM UYUMU</div><h1 class="page-title">Bileşenler <span>birbiriyle uyumlu mu?</span></h1><p class="page-intro">İşlemci ve ekran kartını seçerek oyun ve farklı uygulamalardaki yaklaşık performans dengesini incele. Diğer bileşenleri de isteğe bağlı olarak ekleyebilirsin.</p>
+    <div class="bottleneck-layout"><form class="form-card" asp-action="Index" method="get"><div asp-validation-summary="ModelOnly" class="validation"></div><label for="cpuId">İşlemci</label><select id="cpuId" name="cpuId" required><option value="">İşlemci seç</option>@foreach (var item in cpus) { <option value="@item.Id" selected="@(cpu?.Id == item.Id)">@item.Name</option> }</select><label for="gpuId">Ekran kartı</label><select id="gpuId" name="gpuId" required><option value="">Ekran kartı seç</option>@foreach (var item in gpus) { <option value="@item.Id" selected="@(gpu?.Id == item.Id)">@item.Name</option> }</select>
+        <label for="memoryId">Bellek (isteğe bağlı)</label><select id="memoryId" name="memoryId"><option value="">Bellek seç</option>@foreach (var item in memories) { <option value="@item.Id" selected="@(memory?.Id == item.Id)">@item.Name</option> }</select>
+        <label for="storageId">Depolama (isteğe bağlı)</label><select id="storageId" name="storageId"><option value="">Depolama seç</option>@foreach (var item in storages) { <option value="@item.Id" selected="@(storage?.Id == item.Id)">@item.Name</option> }</select>
+        <label for="motherboardId">Anakart (isteğe bağlı)</label><select id="motherboardId" name="motherboardId"><option value="">Anakart seç</option>@foreach (var item in motherboards) { <option value="@item.Id" selected="@(motherboard?.Id == item.Id)">@item.Name</option> }</select>
+        <label for="powerSupplyId">Güç kaynağı (isteğe bağlı)</label><select id="powerSupplyId" name="powerSupplyId"><option value="">Güç kaynağı seç</option>@foreach (var item in powerSupplies) { <option value="@item.Id" selected="@(powerSupply?.Id == item.Id)">@item.Name</option> }</select>
+        <label for="coolingId">Soğutma (isteğe bağlı)</label><select id="coolingId" name="coolingId"><option value="">Soğutucu seç</option>@foreach (var item in coolers) { <option value="@item.Id" selected="@(cooler?.Id == item.Id)">@item.Name</option> }</select>
+        <button class="button button-primary button-wide" type="submit">Uyumluluğu tahmin et <span>→</span></button></form>
+    @if (cpu is not null && gpu is not null) { var result = (double)ViewBag.Result; <div class="result-card"><div class="eyebrow">TAHMİNİ UYUM ANALİZİ</div><div class="score-number">@result.ToString("0")<small>%</small></div><h2>@(result < 10 ? "Dengeli eşleşme" : "Performans farkı olabilir")</h2><p>Bu basit tahminde daha düşük puanlı bileşen: <strong>@ViewBag.Limit</strong>.</p><div class="score-bar"><span style="width:@Math.Clamp(result, 0, 100).ToString("0")%"></span></div><div class="score-compare"><span>@cpu.Name <strong>@cpu.PerformanceScore puan</strong></span><span>@gpu.Name <strong>@gpu.PerformanceScore puan</strong></span>@if (memory is not null) { <span>Bellek: <strong>@memory.Name</strong></span> }@if (storage is not null) { <span>Depolama: <strong>@storage.Name</strong></span> }@if (motherboard is not null) { <span>Anakart: <strong>@motherboard.Name</strong></span> }@if (powerSupply is not null) { <span>Güç kaynağı: <strong>@powerSupply.Name</strong></span> }@if (cooler is not null) { <span>Soğutma: <strong>@cooler.Name</strong></span> }</div></div> }
+    else { <div class="result-placeholder"><span>⌘</span><h2>Sonuç burada görünecek</h2><p>Ürün puanlarına dayalı yaklaşık bir karşılaştırmadır. Kullanılan programlara, ekran çözünürlüğüne ve sistem ayarlarına göre gerçek performans değişebilir.</p></div> }
+    </div><p class="muted-note">Bu araç gerçek oyun veya uygulama testi yapmaz; yönetim panelindeki bileşen puanlarına göre yaklaşık bir karşılaştırma sunar.</p>
+</section>

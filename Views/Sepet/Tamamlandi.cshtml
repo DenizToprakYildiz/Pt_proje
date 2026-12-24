@@ -1,0 +1,4 @@
+﻿@{
+    ViewData["Title"] = "Sipariş alındı";
+}
+<section class="section-shell page-section"><div class="success-panel"><span class="success-icon">✓</span><div class="eyebrow">SİPARİŞ ALINDI</div><h1 class="page-title">Teşekkürler!</h1><p>Sipariş numaran: <strong>@TempData["OrderNumber"]</strong></p><p class="muted-note">Ödeme durumu: @TempData["PaymentStatus"]. Siparişin kaydedildi; ayrıntıları Siparişlerim sayfasında takip edebilirsin.</p><a class="button button-primary" asp-controller="Sepet" asp-action="Siparislerim">Siparişlerim</a></div></section>

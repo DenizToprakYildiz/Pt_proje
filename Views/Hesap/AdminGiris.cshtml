@@ -1,0 +1,5 @@
+﻿@model MvcProjem.Models.AdminLoginViewModel
+@{
+    ViewData["Title"] = "Yönetici girişi";
+}
+<section class="section-shell page-section"><div class="auth-card"><div class="eyebrow">YÖNETİM PANELİ</div><h1 class="page-title">Yönetici <span>girişi.</span></h1><p class="muted-note">Erişim bilgileri Admin__Username ve Admin__Password ortam değişkenlerinden alınır.</p><form asp-action="AdminGiris" method="post"><div asp-validation-summary="ModelOnly" class="validation"></div><label asp-for="Username"></label><input asp-for="Username" autocomplete="username" /><span asp-validation-for="Username" class="validation"></span><label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" /><span asp-validation-for="Password" class="validation"></span><button class="button button-primary button-wide" type="submit">Yönetim paneline gir <span>→</span></button></form></div></section>

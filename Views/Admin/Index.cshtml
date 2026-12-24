@@ -1,0 +1,88 @@
+@model IReadOnlyList<MvcProjem.Models.Product>
+@{
+    ViewData["Title"] = "Stok ve sipariş yönetimi";
+    var orders = ViewBag.Orders as IReadOnlyList<MvcProjem.Models.StoreOrder> ?? [];
+    var customers = ViewBag.Customers as IReadOnlyList<MvcProjem.Services.AccountService.CustomerSummary> ?? [];
+    var administrators = ViewBag.Administrators as IReadOnlyList<MvcProjem.Services.AccountService.AdminSummary> ?? [];
+    var configuredAdminUsername = ViewBag.ConfiguredAdminUsername as string;
+    var auditLogs = ViewBag.AuditLogs as IReadOnlyList<MvcProjem.Services.AdminAuditEntry> ?? [];
+    var newProduct = ViewBag.NewProduct as MvcProjem.Models.NewProductViewModel ?? new();
+    var newAdmin = ViewBag.NewAdmin as MvcProjem.Models.NewAdminAccountViewModel ?? new();
+    var trashedProducts = ViewBag.TrashedProducts as IReadOnlyList<MvcProjem.Models.TrashedProduct> ?? [];
+}
+<section class="section-shell page-section">
+    <div class="admin-heading"><div><div class="eyebrow">LEVYPC / YÖNETİM</div><h1 class="page-title">Stok <span>kontrolü.</span></h1></div><div class="admin-heading-actions"><button class="admin-badge trash-open-button" type="button" data-open-trash>ÇÖP KUTUSU (@trashedProducts.Count)</button><span class="admin-badge">● YÖNETİCİ</span></div></div>
+    <div class="admin-stats"><div><span>ÜRÜN ÇEŞİDİ</span><strong>@Model.Count</strong></div><div><span>TOPLAM STOK</span><strong>@Model.Sum(product => product.Stock)</strong></div><div><span>SİPARİŞ</span><strong>@orders.Count</strong></div></div>
+    <div class="admin-grid"><section class="admin-card"><div class="section-heading compact"><div><div class="eyebrow">KATALOG</div><h2>Ürün stokları</h2></div><input class="admin-product-search" type="search" placeholder="Ürün ara..." aria-label="Ürün adı veya kategorisine göre ara" data-admin-product-search /></div>
+        <div class="table-wrap"><table><thead><tr><th>ÜRÜN</th><th>KATEGORİ</th><th>FİYAT</th><th>STOK</th><th>STOK EKLE</th><th>ÜRÜNÜ KALDIR</th></tr></thead><tbody>
+        @foreach (var product in Model)
+        {
+            <tr data-admin-product-row><td><strong>@product.Name</strong></td><td>@product.Category</td><td>@product.Price.ToString("N0") ₺</td><td><span class="stock-pill @(product.Stock == 0 ? "out" : "")">@product.Stock</span></td><td><form asp-action="StokEkle" method="post" class="stock-form"><input type="hidden" name="id" value="@product.Id" /><input type="number" name="quantity" min="1" max="100000" value="1" aria-label="Eklenecek stok adedi" /><button class="small-button">Ekle</button></form></td><td><form asp-action="UrunKaldir" method="post" onsubmit="return confirm('Bu ürünü 1 gün sonra kalıcı olarak silinmek üzere çöp kutusuna taşımak istiyor musunuz?');"><input type="hidden" name="id" value="@product.Id" /><button class="small-button remove-button" type="submit">Kaldır</button></form></td></tr>
+        }
+        <tr id="admin-product-empty" hidden><td colspan="6">Aramanızla eşleşen ürün bulunamadı.</td></tr>
+        </tbody></table></div>
+    </section>
+    <section class="admin-card add-product-card"><div class="eyebrow">YENİ ÜRÜN</div><h2>Kataloğa ekle</h2><form asp-action="UrunEkle" method="post" enctype="multipart/form-data"><div asp-validation-summary="ModelOnly" class="validation"></div><label for="Name">Ürün adı</label><input id="Name" name="Name" value="@newProduct.Name" required maxlength="100" /><label for="Category">Kategori</label><select id="Category" name="Category" required><option value="">Kategori seç</option>@foreach (var category in new[] { "Hazır Sistem", "İşlemci", "Ekran Kartı", "Bellek", "Depolama", "Anakart", "Güç Kaynağı", "Soğutma" }) { <option value="@category" selected="@(newProduct.Category == category)">@category</option> }</select><label for="Description">Kısa açıklama</label><input id="Description" name="Description" value="@newProduct.Description" required maxlength="400" /><div class="field-pair"><div><label for="Price">Fiyat (TL)</label><input id="Price" name="Price" type="number" min="1" step="0.01" value="@newProduct.Price" required /></div><div><label for="Stock">Başlangıç stoğu</label><input id="Stock" name="Stock" type="number" min="0" value="@newProduct.Stock" required /></div></div><label for="PerformanceScore">Performans puanı</label><input id="PerformanceScore" name="PerformanceScore" type="number" min="1" max="1000" value="@(newProduct.PerformanceScore == 0 ? 70 : newProduct.PerformanceScore)" required /><label for="Image">Ürün görseli (isteğe bağlı · PNG, JPG veya WebP · en fazla 5 MB)</label><input id="Image" name="Image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" /><span class="validation">@Html.ValidationMessage("Image")</span><button class="button button-primary button-wide" type="submit">Ürünü ekle <span>＋</span></button></form></section></div>
+    <dialog id="trash-dialog" class="trash-dialog" aria-labelledby="trash-dialog-title">
+        <div class="trash-dialog-header"><div><div class="eyebrow">KATALOG / GERİ DÖNÜŞÜM</div><h2 id="trash-dialog-title">Çöp kutusu</h2></div><button class="small-button" type="button" data-close-trash>Kapat</button></div>
+        @if (trashedProducts.Count == 0)
+        {
+            <p class="muted-note">Çöp kutusu boş.</p>
+        }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>ÜRÜN</th><th>SİLİNDİĞİ TARİH</th><th>KALICI SİLİNME TARİHİ</th><th>İŞLEM</th></tr></thead><tbody>
+            @foreach (var trashedProduct in trashedProducts)
+            {
+                <tr><td><strong>@trashedProduct.Product.Name</strong></td><td>@trashedProduct.DeletedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@trashedProduct.DeletedAt.AddDays(1).ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td><div class="trash-actions"><form asp-action="UrunGeriYukle" method="post"><input type="hidden" name="id" value="@trashedProduct.Product.Id" /><button class="small-button" type="submit">Geri yükle</button></form><form asp-action="UrunKaliciSil" method="post" onsubmit="return confirm('Bu ürün çöp kutusundan kalıcı olarak silinecek. Devam etmek istiyor musunuz?');"><input type="hidden" name="id" value="@trashedProduct.Product.Id" /><button class="small-button remove-button" type="submit">Sil</button></form></div></td></tr>
+            }
+            </tbody></table></div>
+        }
+        <p class="muted-note">Silinen ürünler 1 gün sonra otomatik olarak ve görselleriyle birlikte kalıcı olarak kaldırılır.</p>
+    </dialog>
+    <section class="admin-card orders-card"><div class="eyebrow">SON SİPARİŞLER</div><h2>Siparişler</h2>
+        @if (orders.Count == 0) { <p class="muted-note">Henüz sipariş oluşturulmamış.</p> }
+        else {         <div class="table-wrap"><table><thead><tr><th>SİPARİŞ NO</th><th>MÜŞTERİ</th><th>TARİH</th><th>ÖDEME</th><th>ÜRÜNLER</th><th>TOPLAM</th></tr></thead><tbody>@foreach (var order in orders) { <tr><td><strong>#@order.OrderNumber</strong></td><td>@order.CustomerEmail</td><td>@order.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@order.PaymentMethod · @order.PaymentStatus</td><td>@string.Join(", ", order.Items.Select(item => $"{item.ProductName} × {item.Quantity}"))</td><td>@order.Total.ToString("N0") ₺</td></tr> }</tbody></table></div> }
+    </section>
+    <div class="admin-grid orders-card">
+        <section class="admin-card"><div class="eyebrow">MÜŞTERİ HESAPLARI</div><h2>Kayıtlı kullanıcılar</h2>
+            @if (customers.Count == 0) { <p class="muted-note">Henüz müşteri hesabı yok.</p> }
+            else { <div class="table-wrap"><table><thead><tr><th>AD SOYAD</th><th>E-POSTA</th><th>KAYIT TARİHİ</th></tr></thead><tbody>@foreach (var customer in customers) { <tr><td><strong>@customer.FullName</strong></td><td>@customer.Email</td><td>@(customer.CreatedAt == default ? "—" : customer.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm"))</td></tr> }</tbody></table></div> }
+        </section>
+        <section id="yoneticiler" class="admin-card add-product-card"><div class="eyebrow">YÖNETİCİ HESAPLARI</div><h2>Yönetici oluştur</h2>
+            @if (!string.IsNullOrWhiteSpace(configuredAdminUsername) || administrators.Count > 0) { <div class="table-wrap"><table><thead><tr><th>KULLANICI ADI</th><th>AD SOYAD</th></tr></thead><tbody>@if (!string.IsNullOrWhiteSpace(configuredAdminUsername)) { <tr><td>@configuredAdminUsername</td><td>Ana yönetici</td></tr> }@foreach (var administrator in administrators) { <tr><td>@administrator.Username</td><td>@administrator.FullName</td></tr> }</tbody></table></div> }
+            <form asp-action="YoneticiEkle" method="post"><div asp-validation-summary="ModelOnly" class="validation"></div>
+                <label for="new-admin-username">Yönetici kullanıcı adı</label><input id="new-admin-username" name="Username" value="@newAdmin.Username" maxlength="50" required autocomplete="off" /><span class="validation">@Html.ValidationMessage("Username")</span>
+                <label for="new-admin-fullname">Ad soyad</label><input id="new-admin-fullname" name="FullName" value="@newAdmin.FullName" maxlength="80" required autocomplete="off" /><span class="validation">@Html.ValidationMessage("FullName")</span>
+                <label for="new-admin-password">Şifre</label><input id="new-admin-password" name="Password" type="password" maxlength="100" required autocomplete="new-password" /><span class="validation">@Html.ValidationMessage("Password")</span>
+                <label for="new-admin-confirm-password">Şifre tekrar</label><input id="new-admin-confirm-password" name="ConfirmPassword" type="password" maxlength="100" required autocomplete="new-password" /><span class="validation">@Html.ValidationMessage("ConfirmPassword")</span>
+                <button class="button button-primary button-wide" type="submit">Yönetici hesabı oluştur</button>
+            </form>
+        </section>
+    </div>
+    <section class="admin-card orders-card"><div class="eyebrow">YÖNETİCİ İŞLEM KAYDI</div><h2>Son işlemler</h2>
+        @if (auditLogs.Count == 0) { <p class="muted-note">Henüz yönetici işlemi yok.</p> }
+        else { <div class="table-wrap"><table><thead><tr><th>TARİH</th><th>YÖNETİCİ</th><th>İŞLEM</th><th>HEDEF</th></tr></thead><tbody>@foreach (var entry in auditLogs) { <tr><td>@entry.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@entry.Actor</td><td>@entry.Action</td><td>@entry.Target</td></tr> }</tbody></table></div> }
+    </section>
+</section>
+@section Scripts {
+    <script>
+        const productSearch = document.querySelector("[data-admin-product-search]");
+        const productRows = document.querySelectorAll("[data-admin-product-row]");
+        const emptyProductRow = document.getElementById("admin-product-empty");
+        productSearch.addEventListener("input", () => {
+            const query = productSearch.value.trim().toLocaleLowerCase("tr-TR");
+            let visibleCount = 0;
+            productRows.forEach((row) => {
+                const searchableText = `${row.cells[0].textContent} ${row.cells[1].textContent}`.toLocaleLowerCase("tr-TR");
+                row.hidden = !searchableText.includes(query);
+                if (!row.hidden) visibleCount++;
+            });
+            emptyProductRow.hidden = visibleCount !== 0;
+        });
+
+        const trashDialog = document.getElementById("trash-dialog");
+        document.querySelector("[data-open-trash]").addEventListener("click", () => trashDialog.showModal());
+        document.querySelector("[data-close-trash]").addEventListener("click", () => trashDialog.close());
+    </script>
+}

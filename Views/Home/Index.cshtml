@@ -1,0 +1,60 @@
+﻿@model IReadOnlyList<MvcProjem.Models.Product>
+@{
+    ViewData["Title"] = "Bilgisayar ve teknoloji ürünleri";
+    var categories = new[] { "Tümü", "Hazır Sistem", "İşlemci", "Ekran Kartı", "Bellek", "Depolama", "Anakart", "Güç Kaynağı", "Soğutma" };
+}
+<section class="hero">
+    <div class="hero-copy">
+        <div class="eyebrow"><span class="status-dot"></span> TEKNOLOJİDE DOĞRU TERCİH</div>
+        <h1>Her ihtiyaca uygun<br /><span>bilgisayar çözümleri.</span></h1>
+        <p>Oyun, iş, eğitim ve günlük kullanım için hazır sistemleri ve bilgisayar bileşenlerini keşfedin.</p>
+        <a class="button button-primary" href="#urunler">Ürünleri keşfet <span>↓</span></a>
+        <div class="hero-points"><span>✦ Özenle seçilmiş parçalar</span><span>✦ Güvenli alışveriş deneyimi</span></div>
+    </div>
+    <div class="hero-art" aria-label="Masaüstü bilgisayar illüstrasyonu">
+        <div class="art-glow"></div><div class="art-card"><span>SİSTEM / 01</span><div class="pc-case"><div class="case-glass"><i></i><i></i><i></i></div><div class="case-lines"></div></div><div class="art-spec"><span>GÜÇLÜ DONANIM</span><strong>HER İŞE<br />HAZIR.</strong></div></div>
+        <div class="floating-chip">ÇOK YÖNLÜ <strong>✓</strong></div>
+    </div>
+</section>
+<section class="benefits">
+    <div><span class="benefit-icon">✳</span><span><strong>Uzman seçimi</strong><small>Uyumlu bileşenler</small></span></div>
+    <div><span class="benefit-icon">⌁</span><span><strong>Stoktan gönderim</strong><small>Güncel stok bilgisi</small></span></div>
+    <div><span class="benefit-icon">◉</span><span><strong>Kolay keşif</strong><small>İhtiyacına göre filtrele</small></span></div>
+    <a asp-controller="Darbogaz" asp-action="Index"><span class="benefit-icon">⌘</span><span><strong>Parça uyumu</strong><small>Sistem uyumunu kontrol edin</small></span></a>
+</section>
+<section class="catalog section-shell" id="urunler">
+    <div class="section-heading">
+        <div><div class="eyebrow">MAĞAZA / DONANIM</div><h2>İhtiyacınıza uygun ürünleri <span>bulun.</span></h2></div>
+        <form class="search-form" asp-controller="Home" asp-action="Index" method="get"><input name="ara" value="@ViewBag.Ara" placeholder="Ürün ara..." aria-label="Ürün ara" /><button aria-label="Ara">⌕</button></form>
+    </div>
+    <div class="category-list">
+        @foreach (var category in categories)
+        {
+            var active = category == (ViewBag.Kategori as string ?? "Tümü");
+            <a class="category-chip @(active ? "active" : "")" asp-controller="Home" asp-action="Index" asp-route-kategori="@(category == "Tümü" ? null : category)" asp-route-ara="@ViewBag.Ara">@category</a>
+        }
+    </div>
+    @if (Model.Count == 0)
+    {
+        <div class="empty-state"><span>⌕</span><h3>Ürün bulunamadı</h3><p>Aramanı veya kategori seçimini değiştirebilirsin.</p></div>
+    }
+    else
+    {
+        <div class="product-grid">
+        @foreach (var product in Model)
+        {
+            <article class="product-card">
+                <div class="product-visual"><span class="product-category">@product.Category</span>@if (!string.IsNullOrWhiteSpace(product.ImagePath)) { <img class="product-image" src="@product.ImagePath" alt="@product.Name" /> } else { <span class="product-icon">@product.Icon</span> }<span class="visual-id">P / @product.Id.ToString("00")</span></div>
+                <div class="product-info">
+                    <div class="product-rating"><span>✦ ÖNE ÇIKAN</span><span class="stock-label @(product.Stock == 0 ? "out" : "")">@(product.Stock == 0 ? "Stokta yok" : $"Stokta {product.Stock} adet")</span></div>
+                    <h3>@product.Name</h3><p>@product.Description</p>
+                    <div class="product-buy"><strong>@product.Price.ToString("N0") <small>₺</small></strong>
+                        @if (product.Stock > 0) { <form asp-controller="Sepet" asp-action="Ekle" method="post" data-cart-add><input type="hidden" name="id" value="@product.Id" /><button class="add-button" aria-label="Sepete ekle">＋</button></form> }
+                        else { <button class="add-button disabled" disabled>—</button> }
+                    </div>
+                </div>
+            </article>
+        }
+        </div>
+    }
+</section>

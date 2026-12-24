@@ -1,0 +1,23 @@
+﻿@model MvcProjem.Models.CartViewModel
+@{
+    ViewData["Title"] = "Alışveriş sepeti";
+}
+<section class="section-shell page-section">
+    <div class="eyebrow">ALIŞVERİŞ</div><h1 class="page-title">Sepetin <span>hazır mı?</span></h1>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><span>＋</span><h3>Sepetiniz henüz boş</h3><p>İhtiyacınıza uygun ürünleri mağazada bulabilirsiniz.</p><a class="button button-primary" asp-controller="Home" asp-action="Index">Mağazaya dön</a></div>
+    }
+    else
+    {
+        <div class="cart-layout"><div class="cart-items">
+            @foreach (var item in Model.Items)
+            {
+                <article class="cart-item"><div class="cart-product-icon">@item.Product.Icon</div><div class="cart-product-info"><span class="product-category">@item.Product.Category</span><h3>@item.Product.Name</h3><small>@item.Product.Price.ToString("N0") ₺ / adet · Stok: @item.Product.Stock</small></div>
+                    <form asp-action="Guncelle" method="post" class="quantity-form"><input type="hidden" name="id" value="@item.Product.Id" /><label for="q-@item.Product.Id">Adet</label><input id="q-@item.Product.Id" type="number" name="quantity" value="@item.Quantity" min="0" max="@(item.Product.Stock + item.Quantity)" /><button class="text-button">Güncelle</button></form>
+                    <strong class="line-total">@item.Total.ToString("N0") ₺</strong>
+                </article>
+            }
+        </div><aside class="summary-card"><div class="eyebrow">SİPARİŞ ÖZETİ</div><div class="summary-line"><span>Ara toplam</span><strong>@Model.Total.ToString("N0") ₺</strong></div><div class="summary-line"><span>Kargo</span><span>Sonraki adımda</span></div><div class="summary-total"><span>Toplam</span><strong>@Model.Total.ToString("N0") ₺</strong></div><a class="button button-primary button-wide" asp-action="Odeme">Teslimata geç <span>→</span></a><a class="back-link" asp-controller="Home" asp-action="Index">← Alışverişe devam et</a></aside></div>
+    }
+</section>

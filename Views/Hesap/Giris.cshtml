@@ -1,0 +1,5 @@
+﻿@model MvcProjem.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Müşteri girişi";
+}
+<section class="section-shell page-section"><div class="auth-card"><div class="eyebrow">HESABIN</div><h1 class="page-title">Tekrar <span>hoş geldin.</span></h1><form asp-action="Giris" method="post"><div asp-validation-summary="ModelOnly" class="validation"></div><input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" /><label asp-for="Email"></label><input asp-for="Email" autocomplete="email" /><span asp-validation-for="Email" class="validation"></span><label asp-for="Password"></label><input asp-for="Password" autocomplete="current-password" /><span asp-validation-for="Password" class="validation"></span><button class="button button-primary button-wide" type="submit">Giriş yap <span>→</span></button></form><p class="auth-switch">Henüz hesabın yok mu? <a asp-action="Kayit">Ücretsiz kayıt ol</a></p></div></section>
