@@ -92,6 +92,9 @@ public class SepetController(StoreService store) : Controller
             CardCvc = model.CardCvc,
             Cart = BuildCart()
         };
+        if (model.PaymentMethod == "Kart")
+            ValidateDemoCard(model);
+
         if (!ModelState.IsValid || model.Cart.Items.Count == 0)
             return InvalidCheckout(model);
 
@@ -99,11 +102,6 @@ public class SepetController(StoreService store) : Controller
         string? cardLastFour = null;
         if (model.PaymentMethod == "Kart")
         {
-            if (!IsValidDemoCard(model))
-            {
-                ModelState.AddModelError("", "Deneme ödemesi için kart sahibi adını, 16 haneli kart numarasını, AA/YY biçiminde ileri tarihli son kullanma tarihini ve 3 haneli güvenlik kodunu kontrol edin.");
-                return InvalidCheckout(model);
-            }
             paymentStatus = "Kartla ödeme tamamlandı";
             cardLastFour = model.CardNumber[^4..];
         }
@@ -136,37 +134,43 @@ public class SepetController(StoreService store) : Controller
     public IActionResult Siparislerim() =>
         View(store.GetOrdersForCustomer(User.FindFirst(System.Security.Claims.ClaimTypes.Email)!.Value));
 
-    private static bool IsValidDemoCard(CheckoutViewModel model)
+    private void ValidateDemoCard(CheckoutViewModel model)
     {
-        if (string.IsNullOrWhiteSpace(model.CardNumber) ||
-            string.IsNullOrWhiteSpace(model.CardholderName) ||
-            string.IsNullOrWhiteSpace(model.CardExpiry) ||
-            string.IsNullOrWhiteSpace(model.CardCvc))
-            return false;
+        if (string.IsNullOrWhiteSpace(model.CardholderName) || model.CardholderName.Trim().Length < 2)
+            ModelState.AddModelError(nameof(model.CardholderName), "Kart sahibi adını kontrol edin.");
 
-        if (!Regex.IsMatch(model.CardNumber, @"^\d{16}$") ||
-            model.CardholderName.Trim().Length < 2 ||
-            !Regex.IsMatch(model.CardCvc, @"^\d{3}$"))
-            return false;
+        if (string.IsNullOrWhiteSpace(model.CardNumber) || !Regex.IsMatch(model.CardNumber, @"^\d{16}$"))
+            ModelState.AddModelError(nameof(model.CardNumber), "Kart numarası 16 haneli olmalı.");
 
-        if (!DateTime.TryParseExact(model.CardExpiry, "MM/yy", CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var expiry))
-            return false;
-        return expiry.AddMonths(1) > DateTime.Now;
+        if (string.IsNullOrWhiteSpace(model.CardExpiry) ||
+            !DateTime.TryParseExact(model.CardExpiry, "MM/yy", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var expiry) ||
+            expiry.AddMonths(1) <= DateTime.Now)
+            ModelState.AddModelError(nameof(model.CardExpiry), "İleri tarihli AA/YY biçiminde bir tarih girin.");
+
+        if (string.IsNullOrWhiteSpace(model.CardCvc) || !Regex.IsMatch(model.CardCvc, @"^\d{3}$"))
+            ModelState.AddModelError(nameof(model.CardCvc), "Güvenlik kodu 3 haneli olmalı.");
     }
 
     private IActionResult InvalidCheckout(CheckoutViewModel model)
     {
         model.Cart = BuildCart();
-        model.CardholderName = "";
-        model.CardNumber = "";
-        model.CardExpiry = "";
-        model.CardCvc = "";
-        ModelState.Remove(nameof(model.CardholderName));
-        ModelState.Remove(nameof(model.CardNumber));
-        ModelState.Remove(nameof(model.CardExpiry));
-        ModelState.Remove(nameof(model.CardCvc));
+        ClearInvalidField(nameof(model.Address), () => model.Address = "");
+        ClearInvalidField(nameof(model.PaymentMethod), () => model.PaymentMethod = "Kapıda Ödeme");
+        ClearInvalidField(nameof(model.CardholderName), () => model.CardholderName = "");
+        ClearInvalidField(nameof(model.CardNumber), () => model.CardNumber = "");
+        ClearInvalidField(nameof(model.CardExpiry), () => model.CardExpiry = "");
+        ClearInvalidField(nameof(model.CardCvc), () => model.CardCvc = "");
         return View(nameof(Odeme), model);
+    }
+
+    private void ClearInvalidField(string fieldName, Action clearValue)
+    {
+        if (ModelState.TryGetValue(fieldName, out var entry) && entry.Errors.Count > 0)
+        {
+            clearValue();
+            ModelState.Remove(fieldName);
+        }
     }
 
     private CartViewModel BuildCart()
